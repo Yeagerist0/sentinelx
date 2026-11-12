@@ -44,3 +44,16 @@ func TestVerifyRejectsTamperedSequence(t *testing.T) {
 		t.Fatalf("Verify() = (%v, %d), want (false, 2)", ok, position)
 	}
 }
+
+func TestEntriesReturnsDefensiveCopy(t *testing.T) {
+	l := New()
+	l.Append("event", "e1", []byte("a"))
+	snap := l.Entries()
+	if len(snap) != 1 {
+		t.Fatalf("Entries() len = %d, want 1", len(snap))
+	}
+	snap[0].Ref = "mutated"
+	if ok, seq := l.Verify(); !ok {
+		t.Fatalf("mutating snapshot broke internal log at seq %d", seq)
+	}
+}

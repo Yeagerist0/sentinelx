@@ -74,6 +74,15 @@ func (l *Log) Len() int {
 	return len(l.entries)
 }
 
+// Entries returns a shallow copy of all audit entries for safe inspection.
+func (l *Log) Entries() []Entry {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]Entry, len(l.entries))
+	copy(out, l.entries)
+	return out
+}
+
 // Verify recomputes the chain and returns (true, 0) if intact, else (false, seq)
 // of the first tampered entry.
 func (l *Log) Verify() (bool, int64) {
@@ -81,7 +90,7 @@ func (l *Log) Verify() (bool, int64) {
 	defer l.mu.Unlock()
 	prev := "genesis"
 	for i, e := range l.entries {
-		if e.Seq != int64(i+1) {
+		if e.Seq != int64(i+1) || e.ThisHash == "" {
 			return false, int64(i + 1)
 		}
 		want := hashHex(prev, e.PayloadHash, e.TS.Format(time.RFC3339Nano), e.Kind, e.Ref)
