@@ -67,7 +67,15 @@ type Engine struct {
 // NewEngine compiles a set of rules.
 func NewEngine(rs []Rule) (*Engine, error) {
 	e := &Engine{}
+	seenIDs := make(map[string]bool, len(rs))
 	for _, r := range rs {
+		if strings.TrimSpace(r.ID) == "" {
+			return nil, fmt.Errorf("rule id must not be empty")
+		}
+		if seenIDs[r.ID] {
+			return nil, fmt.Errorf("duplicate rule id %q", r.ID)
+		}
+		seenIDs[r.ID] = true
 		c := compiled{Rule: r}
 		if r.ImageRegex != "" {
 			re, err := regexp.Compile(r.ImageRegex)
@@ -188,6 +196,7 @@ func (e *Engine) Techniques() []string {
 			}
 		}
 	}
+	slices.Sort(out)
 	return out
 }
 

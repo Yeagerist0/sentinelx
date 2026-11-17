@@ -102,4 +102,16 @@ func TestTechniqueCoverage(t *testing.T) {
 	if len(techs) < 15 {
 		t.Fatalf("expected >=15 techniques covered by the broadened ruleset, got %d: %v", len(techs), techs)
 	}
+	if !slices.IsSorted(techs) {
+		t.Fatalf("Techniques() should be sorted, got %v", techs)
+	}
+}
+
+func TestNewEngineRejectsEmptyOrDuplicateRuleIDs(t *testing.T) {
+	if _, err := NewEngine([]Rule{{ID: " "}}); err == nil {
+		t.Fatal("expected error for empty rule id")
+	}
+	if _, err := NewEngine([]Rule{{ID: "dup"}, {ID: "dup"}}); err == nil {
+		t.Fatal("expected error for duplicate rule id")
+	}
 }
