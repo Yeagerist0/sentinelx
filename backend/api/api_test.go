@@ -298,3 +298,27 @@ func TestAPI_CrossTenantIsolation(t *testing.T) {
 			globexAudit["entries"], acmeAudit["entries"])
 	}
 }
+
+func TestAPIRejectsNonPositiveIDsAndSetsNosniff(t *testing.T) {
+	rules, _ := detect.NewEngine(detect.Default())
+	eng := pipeline.New(rules, correlate.NewScorer())
+	h := New(eng, tenant.NewStore([]tenant.Tenant{{ID: "acme", Name: "Acme", Token: "tok"}})).Routes()
+
+	for _, path := range []string{"/v1/investigations/0", "/v1/investigations/-1/narrative", "/v1/investigations/0/triage"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("Authorization", "Bearer tok")
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, req)
+		if rr.Code != http.StatusBadRequest {
+			t.Errorf("GET %s = %d, want 400", path, rr.Code)
+		}
+	}
+
+	req := httptest.NewRequest("GET", "/v1/investigations", nil)
+	req.Header.Set("Authorization", "Bearer tok")
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if got := rr.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
+	}
+}

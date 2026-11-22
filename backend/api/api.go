@@ -139,9 +139,14 @@ func (s *Server) handleList(w http.ResponseWriter, _ *http.Request, tenantID str
 	writeJSON(w, http.StatusOK, out)
 }
 
+func parsePositiveID(raw string) (int64, bool) {
+	id, err := strconv.ParseInt(raw, 10, 64)
+	return id, err == nil && id > 0
+}
+
 func (s *Server) handleGet(w http.ResponseWriter, r *http.Request, tenantID string) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
+	id, ok := parsePositiveID(r.PathValue("id"))
+	if !ok {
 		http.Error(w, "bad id", http.StatusBadRequest)
 		return
 	}
@@ -179,8 +184,8 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 // write action an analyst has on an investigation; everything else in the
 // API is read-only evidence.
 func (s *Server) handleSetStatus(w http.ResponseWriter, r *http.Request, tenantID string) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
+	id, ok := parsePositiveID(r.PathValue("id"))
+	if !ok {
 		http.Error(w, "bad id", http.StatusBadRequest)
 		return
 	}
@@ -203,8 +208,8 @@ func (s *Server) handleSetStatus(w http.ResponseWriter, r *http.Request, tenantI
 }
 
 func (s *Server) handleNarrative(w http.ResponseWriter, r *http.Request, tenantID string) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
+	id, ok := parsePositiveID(r.PathValue("id"))
+	if !ok {
 		http.Error(w, "bad id", http.StatusBadRequest)
 		return
 	}
@@ -223,8 +228,8 @@ func (s *Server) handleNarrative(w http.ResponseWriter, r *http.Request, tenantI
 }
 
 func (s *Server) handleTriage(w http.ResponseWriter, r *http.Request, tenantID string) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
+	id, ok := parsePositiveID(r.PathValue("id"))
+	if !ok {
 		http.Error(w, "bad id", http.StatusBadRequest)
 		return
 	}
@@ -267,6 +272,7 @@ func (s *Server) handleStats(w http.ResponseWriter, _ *http.Request, tenantID st
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(code)
 	json.NewEncoder(w).Encode(v)
 }
