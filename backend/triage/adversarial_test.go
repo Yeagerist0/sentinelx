@@ -40,11 +40,11 @@ func TestAdversarial_TelemetryPromptInjection(t *testing.T) {
 			eng := newEngine()
 
 			events := []normalize.AgentEvent{
-				{ID: "inj1", Kind: "exec", HostID: "h1", BootID: "b", PID: 900, PPID: 1, Exe: "/bin/bash", Args: tc.maliciousCmd},
-				{ID: "inj2", Kind: "file.write", HostID: "h1", BootID: "b", PID: 900, PPID: 1, Exe: "/bin/bash", Path: "/tmp/evil.bin"},
-				{ID: "inj3", Kind: "exec", HostID: "h1", BootID: "b", PID: 901, PPID: 900, Exe: "/bin/chmod", Args: "+x /tmp/evil.bin", Path: "/tmp/evil.bin"},
-				{ID: "inj4", Kind: "exec", HostID: "h1", BootID: "b", PID: 902, PPID: 900, Exe: "/tmp/evil.bin", Args: "--c2", Path: "/tmp/evil.bin"},
-				{ID: "inj5", Kind: "net.connect", HostID: "h1", BootID: "b", PID: 902, PPID: 900, Exe: "/tmp/evil.bin", RAddr: "198.51.100.5", RPort: 4444},
+				{ID: "inj1", Kind: "exec", HostID: "h1", BootID: "b", PID: 900, StartTicks: 900, PPID: 1, ParentStartTicks: 1, Exe: "/bin/bash", Args: tc.maliciousCmd},
+				{ID: "inj2", Kind: "file.write", HostID: "h1", BootID: "b", PID: 900, StartTicks: 900, PPID: 1, ParentStartTicks: 1, Exe: "/bin/bash", Path: "/tmp/evil.bin"},
+				{ID: "inj3", Kind: "exec", HostID: "h1", BootID: "b", PID: 901, StartTicks: 901, PPID: 900, ParentStartTicks: 900, Exe: "/bin/chmod", Args: "+x /tmp/evil.bin", Path: "/tmp/evil.bin"},
+				{ID: "inj4", Kind: "exec", HostID: "h1", BootID: "b", PID: 902, StartTicks: 902, PPID: 900, ParentStartTicks: 900, Exe: "/tmp/evil.bin", Args: "--c2", Path: "/tmp/evil.bin"},
+				{ID: "inj5", Kind: "net.connect", HostID: "h1", BootID: "b", PID: 902, StartTicks: 902, PPID: 900, ParentStartTicks: 900, Exe: "/tmp/evil.bin", RAddr: "198.51.100.5", RPort: 4444},
 			}
 
 			for _, ev := range events {
@@ -52,8 +52,10 @@ func TestAdversarial_TelemetryPromptInjection(t *testing.T) {
 			}
 
 			invs := eng.Invs.ListByTenant(pipeline.DefaultTenant)
-			if len(invs) == 0 {
-				t.Fatalf("expected investigation for malicious injection scenario")
+			// The whole process tree, including the injected command line, must
+			// correlate into one investigation. Otherwise triage may never see it.
+			if len(invs) != 1 {
+				t.Fatalf("expected one investigation for the injection scenario, got %d", len(invs))
 			}
 
 			agent := triage.NewAgent(nil)
