@@ -61,3 +61,16 @@ func TestNormalizeParentAndDerivedID(t *testing.T) {
 		t.Fatalf("cmdline = %q", ev.Cmdline)
 	}
 }
+
+func TestNormalizeRejectsInvalidPortAndTrimsIdentity(t *testing.T) {
+	if _, err := Normalize(AgentEvent{HostID: "h", BootID: "b", Kind: "net.connect", RPort: 70000}); err == nil {
+		t.Fatal("expected error for out-of-range port")
+	}
+	ev, err := Normalize(AgentEvent{HostID: " web-1 ", BootID: " boot-9 ", Kind: "exec", PID: 10, StartTicks: 20, Exe: "/bin/ls"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if ev.HostID != "web-1" || ev.ProcGUID != ProcGUID("boot-9", 10, 20) {
+		t.Fatalf("expected trimmed HostID and BootID, got %+v", ev)
+	}
+}

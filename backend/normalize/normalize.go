@@ -60,20 +60,25 @@ func Normalize(a AgentEvent) (correlate.Event, error) {
 	if !ok {
 		return correlate.Event{}, fmt.Errorf("normalize: unknown kind %q", a.Kind)
 	}
-	if strings.TrimSpace(a.HostID) == "" || strings.TrimSpace(a.BootID) == "" {
+	hostID := strings.TrimSpace(a.HostID)
+	bootID := strings.TrimSpace(a.BootID)
+	if hostID == "" || bootID == "" {
 		return correlate.Event{}, fmt.Errorf("normalize: host_id and boot_id are required for process identity")
+	}
+	if t == correlate.NetConnect && (a.RPort < 0 || a.RPort > 65535) {
+		return correlate.Event{}, fmt.Errorf("normalize: invalid remote port %d", a.RPort)
 	}
 	ev := correlate.Event{
 		ID:        a.ID,
-		HostID:    a.HostID,
+		HostID:    hostID,
 		TS:        time.Unix(0, a.TSUnixNs).UTC(),
 		Type:      t,
-		ProcGUID:  ProcGUID(a.BootID, a.PID, a.StartTicks),
+		ProcGUID:  ProcGUID(bootID, a.PID, a.StartTicks),
 		ProcImage: a.Exe,
 		Cmdline:   strings.TrimSpace(a.Exe + " " + a.Args),
 	}
 	if a.PPID > 0 && a.ParentStartTicks > 0 {
-		ev.ParentGUID = ProcGUID(a.BootID, a.PPID, a.ParentStartTicks)
+		ev.ParentGUID = ProcGUID(bootID, a.PPID, a.ParentStartTicks)
 	}
 	switch t {
 	case correlate.FileWrite, correlate.FileRead, correlate.ModuleLoad:
