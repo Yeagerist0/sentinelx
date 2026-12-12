@@ -140,3 +140,24 @@ func sameSet(a, b []string) bool {
 	}
 	return true
 }
+
+func TestScorer_ClampsBoundsAndHandlesNilInvestigation(t *testing.T) {
+	s := NewScorer()
+	score, factors := s.Score(nil, []Detection{
+		{RuleID: "neg", Severity: -15},
+	})
+	if score != 0 {
+		t.Fatalf("score with negative severity = %d, want 0", score)
+	}
+	if len(factors) != 1 {
+		t.Fatalf("factors len = %d, want 1", len(factors))
+	}
+
+	hi, _ := s.Score(nil, []Detection{
+		{RuleID: "a", Severity: 80},
+		{RuleID: "b", Severity: 80},
+	})
+	if hi != 100 {
+		t.Fatalf("overflow score = %d, want 100", hi)
+	}
+}

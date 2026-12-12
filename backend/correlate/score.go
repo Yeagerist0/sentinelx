@@ -26,9 +26,11 @@ func (s *Scorer) Score(inv *Investigation, dets []Detection) (int, []ScoreFactor
 
 	for _, d := range dets {
 		mult := 1.0
-		for _, t := range d.Technique {
-			if m, ok := s.CtxMult[t]; ok && m > mult {
-				mult = m
+		if s != nil {
+			for _, t := range d.Technique {
+				if m, ok := s.CtxMult[t]; ok && !math.IsNaN(m) && m > mult {
+					mult = m
+				}
 			}
 		}
 		contrib := int(math.Round(float64(d.Severity) * mult))
@@ -47,10 +49,12 @@ func (s *Scorer) Score(inv *Investigation, dets []Detection) (int, []ScoreFactor
 	// Novelty: rare edges (weight > 0.8) in the investigation's subgraph raise
 	// confidence that this is real, not routine.
 	rare := 0
-	for _, n := range inv.Nodes {
-		for _, e := range n.Out {
-			if e.Weight > 0.8 {
-				rare++
+	if inv != nil {
+		for _, n := range inv.Nodes {
+			for _, e := range n.Out {
+				if e.Weight > 0.8 {
+					rare++
+				}
 			}
 		}
 	}
@@ -64,6 +68,6 @@ func (s *Scorer) Score(inv *Investigation, dets []Detection) (int, []ScoreFactor
 		})
 	}
 
-	score := int(math.Min(100, math.Round(total)))
+	score := int(math.Max(0, math.Min(100, math.Round(total))))
 	return score, factors
 }
