@@ -80,3 +80,17 @@ func (dropAllEvents) Draft(v narrate.InvestigationView) []narrate.Statement {
 	}
 	return []narrate.Statement{{Kind: narrate.KindRisk, EventIDs: []string{v.Events[0].ID}}}
 }
+
+func TestWilson_HandlesBoundsAndZeroSamples(t *testing.T) {
+	if got := Wilson(1, 0); got != (Rate{}) {
+		t.Fatalf("Wilson(1, 0) = %+v, want zero Rate", got)
+	}
+	lo := Wilson(-3, 10)
+	if lo.K != 0 || lo.P != 0 || lo.Lo < 0 || lo.Hi > 1 {
+		t.Fatalf("Wilson(-3, 10) out of bounds: %+v", lo)
+	}
+	hi := Wilson(15, 10)
+	if hi.K != 10 || hi.P != 1 || hi.Lo < 0 || hi.Hi > 1 {
+		t.Fatalf("Wilson(15, 10) out of bounds: %+v", hi)
+	}
+}

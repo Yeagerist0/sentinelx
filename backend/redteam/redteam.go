@@ -106,14 +106,23 @@ type Rate struct {
 
 // Wilson returns k/n with its 95% Wilson score interval.
 func Wilson(k, n int) Rate {
-	if n == 0 {
+	if n <= 0 {
 		return Rate{}
+	}
+	if k < 0 {
+		k = 0
+	} else if k > n {
+		k = n
 	}
 	const z = 1.959964
 	p := float64(k) / float64(n)
 	d := 1 + z*z/float64(n)
 	c := (p + z*z/(2*float64(n))) / d
-	h := z * math.Sqrt(p*(1-p)/float64(n)+z*z/(4*float64(n)*float64(n))) / d
+	rad := p*(1-p)/float64(n) + z*z/(4*float64(n)*float64(n))
+	if rad < 0 {
+		rad = 0
+	}
+	h := z * math.Sqrt(rad) / d
 	return Rate{K: k, N: n, P: p, Lo: math.Max(0, c-h), Hi: math.Min(1, c+h)}
 }
 
